@@ -29,7 +29,7 @@ static int named(int t, int v, int i, const char *n)
     return d && !strcmp(d->name, n);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
     static const uint8_t DEF_CH[NPARTS] = {9, 0, 1, 2, 3};
     int role, cc, t, v, i, k, x, r2, mapped = 0;
@@ -72,6 +72,8 @@ int main(void)
                 continue;
             }
             mapped++;
+            if (argc == 2 && !strcmp(argv[1], "--map"))
+                printf("%d\t%d\t%d\t%s\n", role, cc, v, d->name);
             CHECK(own == cc && r2 == role, "role %d CC %d: its pot sends CC %d on role %d", role, cc, own, r2);
             for (x = 0; x <= d->max; x++) {
                 int y, back;
@@ -87,7 +89,7 @@ int main(void)
                     break;
             }
         }
-    CHECK(mapped == 118, "%d CCs mapped (118: 909 37, 101 28, two 303s 32, break 10, mix 11)", mapped);
+    CHECK(mapped == 118, "%d CCs mapped (118: 909 37, 101 31, two 303s 32, break 7, mix 11)", mapped);
     /* a part's level also goes out on MIX MIDI CH's 102-106 */
     nsent = 0;
     engine_cc_send(T_MIX, PART_303B, MX_LEVEL, 100);
