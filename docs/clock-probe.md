@@ -80,3 +80,35 @@ routing, OS scheduling and Python callback jitter. They do not measure audio
 latency. Compare baselines as distributions. Subtracting percentiles cannot
 isolate the device. For device-only latency, timestamp both physical MIDI
 edges on the same external clock.
+
+## USB MIDI round trip on a physical FM-1
+
+Use a running X0X unit with its own USB MIDI port. Install mido and
+python-rtmidi. Close other editors first. PING has no transaction ID.
+Run this separately from clock capture.
+
+```sh
+mkdir -p build/host
+python3 tests/fm1_ping_test.py
+python3 tools/fm1_ping.py build/host/ping.csv --port "X0X FM-1"
+```
+
+This sends the editor PING command (25) and waits for its zero reply.
+There is one request at a time, with 37 ms of rest after each reply.
+The first request follows a 500 ms port warm-up. An unanswered request
+stops the run after one second. Use a new CSV path for each run.
+The host timestamps the send call and the input callback in monotonic
+nanoseconds. The JSON summary reports milliseconds.
+
+On one old-flash FM-1 running 2.1.0 over USB on an M2 Pro Mac, I measured
+the following round trips. Both runs used the same request and spacing.
+An earlier attempt without port warm-up timed out and is excluded.
+
+| Run | Replies | p50 ms | p95 ms | p99 ms | Population SD ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Prototype | 500/500 | 4.650 | 8.868 | 10.061 | 2.707 |
+| Script above | 500/500 | 5.448 | 9.447 | 10.556 | 2.842 |
+
+This includes Python, CoreMIDI, USB in both directions and the firmware
+editor handler. It cannot isolate the device or predict audio latency,
+sequencer timing or Live performance.
