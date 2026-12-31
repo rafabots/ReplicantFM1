@@ -778,6 +778,32 @@ static void test_ext_tempo_steady(void)
     printf("  external clock: a steady tempo for the effects (the clock's tempo %.1f..%.1f): checked\n", (double)lo, (double)hi);
 }
 
+/* Exercise both sides of the half-second timeout, then follow 150 BPM
+ * for an hour. Check each bar independently so the event log cannot fill. */
+static void test_ext_recovery(void)
+{
+    int bar, i, hits;
+    reset();
+    P[0].drum.hit[0][0] = 0xFFFFu;
+    seq_start(&S);
+    clock_ticks(24, 882);
+    run(22050 - 882);
+    CHECK(S.ext, "still external at half a second");
+    run(1);
+    CHECK(!S.ext && S.playing, "internal after clock timeout");
+    run(44100);
+    clock_ticks(48, 735);
+    CHECK(S.ext && seq_tempo_steady(&S) == 150.0f, "new external tempo after interruption");
+    for (bar = 0; bar < 2250; bar++) {
+        nev = 0;
+        clock_ticks(96, 735);
+        for (hits = 0, i = find(E_DRUM, 0, 0); i >= 0; i = find(E_DRUM, 0, i + 1))
+            hits++;
+        CHECK(hits == 16 && S.ext, "bar %d: %d kicks after recovery", bar, hits);
+    }
+    printf("  external clock: timeout, recovery, 2250 bars at 150 BPM checked\n");
+}
+
 static void test_break_clock(void)
 {
     int i, k;
@@ -889,6 +915,7 @@ int main(void)
     test_ext_clock_and_midi_out();
     test_ext_cue_together();
     test_ext_tempo_steady();
+    test_ext_recovery();
     test_break_clock();
     test_transport_batch();
 #ifdef REF_TB3PO
