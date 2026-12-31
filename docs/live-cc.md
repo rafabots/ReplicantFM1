@@ -10,10 +10,11 @@ host test reads the real engine map. It only exports canonical controls,
 so aliases do not create duplicate lanes. No MIDI port is opened.
 
 ```sh
+sh <<'SH'
+set -e
 mkdir -p build/gen build/host
 python3 tools/gen_drum_samples.py build/gen/x0x_drum_samples.h
 sh tools/gen_builtin_break.sh build/gen
-set -e
 ENG_U="$(echo firmware/src/dsp/drum909.c firmware/src/dsp/sh101.c firmware/src/dsp/bass303.c firmware/src/dsp/breaks.c \
     firmware/src/dsp/fxbus.c firmware/src/dsp/master.c firmware/src/seq/sequencer.c firmware/src/seq/tb3po.c \
     firmware/src/seq/pattern.c firmware/src/seq/motion.c firmware/src/app/engine.c)"
@@ -22,6 +23,7 @@ python3 tests/live_cc_test.py
 python3 tools/live_cc.py --list
 python3 tools/live_cc.py 303A 16 35 85 build/cutoff.mid
 python3 tools/live_cc.py 909 76 60 30 build/clap-tail.mid
+SH
 ```
 
 Each type 0 file contains a one-bar ramp at 24 control events per beat,
