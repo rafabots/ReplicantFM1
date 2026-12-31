@@ -112,3 +112,41 @@ An earlier attempt without port warm-up timed out and is excluded.
 This includes Python, CoreMIDI, USB in both directions and the firmware
 editor handler. It cannot isolate the device or predict audio latency,
 sequencer timing or Live performance.
+
+## Device clock example (USB, one unit)
+
+I tested a physical old-flash FM-1 with 2.1.0 on an M2 Pro Mac. The
+device was the master for this run. CLOCK OUT was on, NOTES OUT was off
+and the saved tempo was 22 BPM. No external clock was sent. Use a spare
+pattern with REC off, a safe monitoring level and no MIDI return route.
+Start the passive capture first, play for 60 seconds, then stop.
+
+```sh
+python3 tools/clock_probe.py capture build/host/device.csv "X0X FM-1" --seconds 70
+python3 tools/clock_probe.py analyze build/host/device.csv 22 --svg build/host/device.svg
+```
+
+In my run Python sent Start and Stop over USB. I kept only input messages
+and used monotonic timestamps at the mido callback. I received one Start,
+529 clocks and one Stop. The 528 intervals cover 59,964.303 ms. At
+24 PPQN the target interval is 113.636 ms.
+
+| Measurement | p50 ms | p95 ms | p99 ms | Population SD ms |
+| --- | ---: | ---: | ---: | ---: |
+| Interval | 115.727 | 117.807 | 118.684 | 4.954 |
+| Absolute interval error | 2.478 | 9.871 | 10.451 | 2.974 |
+
+The last tick was 35.697 ms early relative to the first tick and target.
+No interval exceeded 1.5 times the target. A single minute includes
+endpoint jitter and host scheduling. It cannot establish long-term drift.
+
+In a separate check I sent Start, Stop and Continue with the internal
+clock active. Their return messages reached the host after 14.412,
+10.548 and 15.469 ms respectively (one observation each). I then sent
+48 ticks at a target of 125 BPM, paused for 250 ms, sent 48 at 150 BPM,
+paused for 1.4 s and sent 24 at 125 BPM before Stop. There was no outgoing
+clock during the short pause. During the long pause the first returning
+clock arrived 584.899 ms after the last host send. This includes the wait
+for a tick after the half-second timeout. The final Stop under external
+clock had no return message. These observations do not prove note timing
+or playback position. Live and the MiniFuse were outside the MIDI route.
